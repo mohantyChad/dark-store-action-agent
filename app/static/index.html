@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark-Store Floor Action Agent — Live Demo</title>
+  <style>
+    :root {
+      --navy: #0b1d3a;
+      --blue: #1a73e8;
+      --blue-bg: #e8f0fe;
+      --teal: #0f9d58;
+      --teal-bg: #e6f4ea;
+      --amber: #b45309;
+      --amber-bg: #fef3e2;
+      --coral: #d93025;
+      --coral-bg: #fce8e6;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --border: #d1d5db;
+      --text: #1f2937;
+      --muted: #4b5563;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: linear-gradient(90deg, #08152b 0%, #16294a 60%, #3b1319 100%);
+      color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+    .badge { background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
+    .sla-timer { background: #dc2626; color: #fff; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .btn-reset { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .btn-reset:hover { background: rgba(255,255,255,0.28); }
+
+    main { display: grid; grid-template-columns: 420px 1fr; gap: 20px; padding: 20px 24px; flex: 1; max-width: 1440px; width: 100%; margin: 0 auto; }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    /* Left Phone Mockup */
+    .phone-frame {
+      background: var(--navy); border-radius: 28px; padding: 14px; box-shadow: 0 12px 30px rgba(11,29,58,0.2);
+      display: flex; flex-direction: column;
+    }
+    .phone-screen {
+      background: #fff; border-radius: 20px; padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 12px;
+    }
+    .phone-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef2f6; padding-bottom: 10px; }
+    .phone-top span { font-size: 12px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.4px; }
+    .lang-pill { background: var(--blue-bg); color: var(--blue); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+
+    .presets { display: flex; flex-direction: column; gap: 6px; }
+    .presets-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .preset-btn {
+      text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+      font-size: 12px; cursor: pointer; transition: all 0.15s; color: var(--text);
+    }
+    .preset-btn:hover { border-color: var(--blue); background: var(--blue-bg); }
+
+    .input-row { display: flex; gap: 8px; }
+    textarea {
+      flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 13px; resize: none; height: 64px;
+    }
+    .mic-btn {
+      width: 56px; border: none; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; gap: 2px;
+    }
+    .mic-btn.listening { background: var(--coral); animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.65; } 100% { opacity: 1; } }
+
+    .controls-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .promo-check { font-size: 12px; display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; }
+    .send-btn {
+      background: var(--navy); color: #fff; border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .send-btn:hover { background: var(--blue); }
+
+    .proposal-card {
+      background: var(--teal-bg); border: 1.5px solid var(--teal); border-radius: 14px; padding: 12px; display: none; flex-direction: column; gap: 8px;
+    }
+    .proposal-card.visible { display: flex; }
+    .proposal-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--teal); text-transform: uppercase; }
+    .spoken-box { background: #fff; border-radius: 8px; padding: 9px; font-size: 13px; font-weight: 600; color: var(--navy); line-height: 1.4; }
+    .guardrails { font-size: 11px; color: var(--muted); list-style: none; display: flex; flex-direction: column; gap: 3px; }
+    .confirm-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .btn-confirm { background: var(--teal); color: #fff; border: none; border-radius: 10px; padding: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-cancel { background: var(--coral-bg); color: var(--coral); border: 1px solid #f5c2c0; border-radius: 10px; padding: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .status-banner { font-size: 12px; font-weight: 600; padding: 8px 10px; border-radius: 8px; display: none; }
+    .status-banner.ok { display: block; background: var(--blue-bg); color: var(--blue); }
+    .status-banner.err { display: block; background: var(--coral-bg); color: var(--coral); }
+
+    /* Right Manager Cockpit */
+    .cockpit { display: flex; flex-direction: column; gap: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card { background: var(--card); border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-val { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--teal); font-weight: 600; margin-top: 2px; }
+
+    .panel { background: var(--card); border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .panel h2 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; padding: 8px 10px; background: var(--bg); color: var(--muted); font-size: 11px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; }
+    .stock-pill { padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+    .stock-ok { background: var(--teal-bg); color: var(--teal); }
+    .stock-low { background: var(--amber-bg); color: var(--amber); }
+    .stock-zero { background: var(--coral-bg); color: var(--coral); }
+
+    .ticket-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .ticket-item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: #fafcff; }
+    .ticket-id { font-weight: 800; font-size: 12px; color: var(--navy); }
+    .ticket-type { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; }
+    .type-SHRINKAGE { background: var(--amber-bg); color: var(--amber); }
+    .type-REPLENISHMENT { background: var(--blue-bg); color: var(--blue); }
+    .ticket-summary { font-size: 12px; color: var(--text); margin-top: 3px; }
+    .empty-state { font-size: 12px; color: var(--muted); font-style: italic; padding: 10px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Dark-Store Floor Action Agent</h1>
+      <span class="badge" id="storeBadge">BLR-KOR-04 · Koramangala</span>
+    </div>
+    <div class="header-actions">
+      <div class="sla-timer" id="slaTimer">Peak SLA 02:00</div>
+      <button class="btn-reset" onclick="resetDemo()">Reset Demo</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: PICKER MOBILE CO-PILOT -->
+    <section class="phone-frame">
+      <div class="phone-screen">
+        <div class="phone-top">
+          <span>Picker Co-Pilot (Hands-Free)</span>
+          <span class="lang-pill" id="detectedLang">Hinglish / Regional</span>
+        </div>
+
+        <div class="presets">
+          <div class="presets-label">1-Click Floor Scenarios</div>
+          <button class="preset-btn" onclick="usePreset('Amul Butter 100g packet phata hai, swap kya du?', false)">
+            1. Damaged Dairy: "Amul Butter 100g packet phata hai..."
+          </button>
+          <button class="preset-btn" onclick="usePreset('Lays Classic Salted 50g shelf khaali hai', true)">
+            2. BOGO Promo Guardrail: "Lays 50g shelf khaali hai" (BOGO)
+          </button>
+          <button class="preset-btn" onclick="usePreset('Epigamia Greek Yogurt expiry aaj ki hai, hata du?', false)">
+            3. Cold-Chain Expiry: "Epigamia Yogurt expiry aaj ki hai..."
+          </button>
+        </div>
+
+        <div class="input-row">
+          <textarea id="transcriptInput" placeholder="Speak or type in Hinglish / English..."></textarea>
+          <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+            <span>MIC</span>
+            <small id="micLabel">Tap</small>
+          </button>
+        </div>
+
+        <div class="controls-row">
+          <label class="promo-check">
+            <input type="checkbox" id="bogoCheck" /> Active BOGO Promo
+          </label>
+          <button class="send-btn" onclick="analyzeFloor()">Ask Agent</button>
+        </div>
+
+        <div class="proposal-card" id="proposalCard">
+          <div class="proposal-head">
+            <span id="sopBadge">SOP-DRY-01</span>
+            <span id="actionIdBadge">ACT-000</span>
+          </div>
+          <div class="spoken-box" id="spokenReply"></div>
+          <ul class="guardrails" id="guardrailList"></ul>
+          <div class="confirm-row">
+            <button class="btn-confirm" onclick="confirmAction()">CONFIRM (Voice/Tap)</button>
+            <button class="btn-cancel" onclick="cancelAction()">CANCEL</button>
+          </div>
+        </div>
+
+        <div class="status-banner" id="statusBanner"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: STORE MANAGER COCKPIT -->
+    <section class="cockpit">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Order Fill Rate</div>
+          <div class="kpi-val" id="kpiFillRate">--%</div>
+          <div class="kpi-sub">Live Peak Window</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Pick Time Saved</div>
+          <div class="kpi-val" id="kpiSeconds">0s</div>
+          <div class="kpi-sub">45s / exception</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Exceptions Resolved</div>
+          <div class="kpi-val" id="kpiResolved">0</div>
+          <div class="kpi-sub">Voice-confirmed</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Shrinkage Logged</div>
+          <div class="kpi-val" id="kpiShrinkage">0</div>
+          <div class="kpi-sub">English Audit Trail</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Live Dark-Store Inventory (WMS)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Bin</th>
+              <th>SKU</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Stock</th>
+              <th>Promo</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>English Audit & Ticket Feed</h2>
+        <div class="ticket-list" id="ticketList">
+          <div class="empty-state">No floor tickets raised yet. Trigger a picker scenario on the left.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentActionId = null;
+    let slaSeconds = 120;
+
+    setInterval(() => {
+      if (slaSeconds > 0) slaSeconds--;
+      const m = String(Math.floor(slaSeconds / 60)).padStart(2, '0');
+      const s = String(slaSeconds % 60).padStart(2, '0');
+      document.getElementById('slaTimer').textContent = `Peak SLA ${m}:${s}`;
+    }, 1000);
+
+    function usePreset(text, isBogo) {
+      document.getElementById('transcriptInput').value = text;
+      document.getElementById('bogoCheck').checked = isBogo;
+      analyzeFloor();
+    }
+
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'en-IN';
+        utt.rate = 1.05;
+        window.speechSynthesis.speak(utt);
+      }
+    }
+
+    function toggleMic() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showStatus('Browser speech recognition not supported here—use presets or type.', true);
+        return;
+      }
+      const btn = document.getElementById('micBtn');
+      const rec = new SpeechRec();
+      rec.lang = 'en-IN';
+      btn.classList.add('listening');
+      document.getElementById('micLabel').textContent = 'Live...';
+      rec.onresult = (e) => {
+        document.getElementById('transcriptInput').value = e.results[0][0].transcript;
+        btn.classList.remove('listening');
+        document.getElementById('micLabel').textContent = 'Tap';
+        analyzeFloor();
+      };
+      rec.onerror = () => {
+        btn.classList.remove('listening');
+        document.getElementById('micLabel').textContent = 'Tap';
+      };
+      rec.start();
+    }
+
+    async function analyzeFloor() {
+      const transcript = document.getElementById('transcriptInput').value.trim();
+      if (!transcript) return;
+      const promo_code = document.getElementById('bogoCheck').checked ? 'BOGO' : null;
+      hideStatus();
+
+      const res = await fetch('/api/v1/floor/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript, language_hint: 'hinglish', promo_code })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.detail || 'Could not parse SKU.', true);
+        return;
+      }
+
+      currentActionId = data.proposal.action_id;
+      document.getElementById('detectedLang').textContent = data.intent.detected_language.toUpperCase();
+      document.getElementById('sopBadge').textContent = data.proposal.sop_id;
+      document.getElementById('actionIdBadge').textContent = currentActionId;
+      document.getElementById('spokenReply').textContent = data.proposal.spoken_reply;
+
+      const ul = document.getElementById('guardrailList');
+      ul.innerHTML = '';
+      data.proposal.guardrail_notes.forEach(note => {
+        const li = document.createElement('li');
+        li.textContent = '• ' + note;
+        ul.appendChild(li);
+      });
+
+      document.getElementById('proposalCard').classList.add('visible');
+      speakText(data.proposal.spoken_reply);
+    }
+
+    async function confirmAction() {
+      if (!currentActionId) return;
+      const res = await fetch('/api/v1/floor/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action_id: currentActionId, picker_id: 'PKR-102' })
+      });
+      const data = await res.json();
+      document.getElementById('proposalCard').classList.remove('visible');
+      currentActionId = null;
+      showStatus(data.message, !res.ok);
+      await loadCockpit();
+    }
+
+    async function cancelAction() {
+      if (!currentActionId) return;
+      const res = await fetch('/api/v1/floor/cancel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action_id: currentActionId })
+      });
+      const data = await res.json();
+      document.getElementById('proposalCard').classList.remove('visible');
+      currentActionId = null;
+      showStatus(data.message, false);
+    }
+
+    async function resetDemo() {
+      await fetch('/api/v1/demo/reset', { method: 'POST' });
+      slaSeconds = 120;
+      currentActionId = null;
+      document.getElementById('proposalCard').classList.remove('visible');
+      hideStatus();
+      await loadCockpit();
+    }
+
+    function showStatus(msg, isErr) {
+      const el = document.getElementById('statusBanner');
+      el.textContent = msg;
+      el.className = 'status-banner ' + (isErr ? 'err' : 'ok');
+    }
+
+    function hideStatus() {
+      document.getElementById('statusBanner').className = 'status-banner';
+    }
+
+    async function loadCockpit() {
+      const res = await fetch('/api/v1/cockpit');
+      const data = await res.json();
+      document.getElementById('storeBadge').textContent = `${data.store_id} · ${data.store_name}`;
+      document.getElementById('kpiFillRate').textContent = `${data.kpis.fill_rate_pct}%`;
+      document.getElementById('kpiSeconds').textContent = `${data.kpis.seconds_saved}s`;
+      document.getElementById('kpiResolved').textContent = data.kpis.exceptions_resolved;
+      document.getElementById('kpiShrinkage').textContent = data.kpis.shrinkage_logged;
+
+      const tbody = document.getElementById('inventoryBody');
+      tbody.innerHTML = '';
+      data.inventory.forEach(item => {
+        const cls = item.stock_qty === 0 ? 'stock-zero' : item.stock_qty <= 3 ? 'stock-low' : 'stock-ok';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${item.bin_location}</strong></td>
+          <td>${item.name}</td>
+          <td>${item.category}</td>
+          <td>₹${item.price_inr}</td>
+          <td><span class="stock-pill ${cls}">${item.stock_qty}</span></td>
+          <td>${item.promo_eligible ? 'Yes' : 'Restricted'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const list = document.getElementById('ticketList');
+      if (data.tickets.length === 0) {
+        list.innerHTML = '<div class="empty-state">No floor tickets raised yet. Trigger a picker scenario on the left.</div>';
+      } else {
+        list.innerHTML = '';
+        data.tickets.forEach(t => {
+          const div = document.createElement('div');
+          div.className = 'ticket-item';
+          div.innerHTML = `
+            <div>
+              <span class="ticket-id">${t.ticket_id}</span>
+              <span class="ticket-type type-${t.ticket_type}">${t.ticket_type}</span>
+              <div class="ticket-summary">${t.summary}</div>
+            </div>
+            <span class="badge" style="background:#e5e7eb;color:#1f2937;">${t.sop_id}</span>
+          `;
+          list.appendChild(div);
+        });
+      }
+    }
+
+    loadCockpit();
+  </script>
+</body>
+</html>
