@@ -254,38 +254,86 @@
       analyzeFloor();
     }
 
-    function speakText(text) {
+    const CONFIRM_WORDS = ['confirm', 'yes', 'haan', 'han', 'ha', 'ok', 'okay', 'kar do', 'kardo', 'done', 'approve'];
+    const CANCEL_WORDS = ['cancel', 'no', 'nahi', 'mat', 'stop', 'abort'];
+    let activeRec = null;
+
+    function isConfirmPhrase(text) {
+      const t = text.toLowerCase();
+      return CONFIRM_WORDS.some(w => new RegExp(`\\b${w}\\b`, 'i').test(t) || t.includes(w));
+    }
+
+    function isCancelPhrase(text) {
+      const t = text.toLowerCase();
+      return CANCEL_WORDS.some(w => new RegExp(`\\b${w}\\b`, 'i').test(t));
+    }
+
+    function speakText(text, onDone) {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
         utt.lang = 'en-IN';
         utt.rate = 1.05;
+        utt.onend = () => { if (onDone) onDone(); };
         window.speechSynthesis.speak(utt);
+      } else if (onDone) {
+        onDone();
       }
     }
 
-    function toggleMic() {
+    function startListening(confirmMode = false) {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
-        showStatus('Browser speech recognition not supported here—use presets or type.', true);
+        if (!confirmMode) showStatus('Browser speech recognition not supported here—use presets or type.', true);
         return;
+      }
+      if (activeRec) {
+        try { activeRec.stop(); } catch (_) {}
       }
       const btn = document.getElementById('micBtn');
       const rec = new SpeechRec();
+      activeRec = rec;
       rec.lang = 'en-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 3;
       btn.classList.add('listening');
-      document.getElementById('micLabel').textContent = 'Live...';
+      document.getElementById('micLabel').textContent = confirmMode ? 'Confirm?' : 'Live...';
+
       rec.onresult = (e) => {
-        document.getElementById('transcriptInput').value = e.results[0][0].transcript;
+        const transcripts = Array.from(e.results[0]).map(r => r.transcript);
+        const primary = transcripts[0] || '';
         btn.classList.remove('listening');
         document.getElementById('micLabel').textContent = 'Tap';
+
+        if (currentActionId) {
+          if (transcripts.some(isConfirmPhrase)) {
+            showStatus(`Voice heard: "${primary}" -> Confirming...`, false);
+            confirmAction();
+            return;
+          }
+          if (transcripts.some(isCancelPhrase)) {
+            showStatus(`Voice heard: "${primary}" -> Cancelling...`, false);
+            cancelAction();
+            return;
+          }
+        }
+
+        document.getElementById('transcriptInput').value = primary;
         analyzeFloor();
       };
       rec.onerror = () => {
         btn.classList.remove('listening');
         document.getElementById('micLabel').textContent = 'Tap';
       };
-      rec.start();
+      rec.onend = () => {
+        btn.classList.remove('listening');
+        document.getElementById('micLabel').textContent = 'Tap';
+      };
+      try { rec.start(); } catch (_) {}
+    }
+
+    function toggleMic() {
+      startListening(Boolean(currentActionId));
     }
 
     async function analyzeFloor() {
@@ -320,7 +368,7 @@
       });
 
       document.getElementById('proposalCard').classList.add('visible');
-      speakText(data.proposal.spoken_reply);
+      speakText(data.proposal.spoken_reply, () => { if (currentActionId) startListening(true); });
     }
 
     async function confirmAction() {
